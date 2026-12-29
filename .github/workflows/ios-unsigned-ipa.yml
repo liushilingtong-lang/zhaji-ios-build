@@ -11,13 +11,14 @@ permissions:
 
 concurrency:
   group: ios-unsigned-ipa-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-unsigned-ipa:
     name: Build unsigned arm64 IPA (macOS + Xcode)
-    # GitHub-hosted macOS runner：Apple Silicon（arm64）机器，带 Xcode；无需自己的 Mac。
-    runs-on: macos-15
+    # GitHub-hosted macOS runner：x64 机器带 Xcode，同样可交叉编译 iPhone 的 arm64 真机包。
+    # 选 macos-15-intel 是因为 GitHub 的 arm64 标准 runner 容量更紧、排队可能很久。
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - name: Checkout repository

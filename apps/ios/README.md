@@ -62,7 +62,7 @@ apps/ios/
    ```
 
 3. 打开 GitHub 仓库 → **Actions** → 左侧 **Build unsigned iOS IPA** → **Run workflow** → 选 `main` → 绿色 **Run workflow**。
-4. 等待 macOS 运行器（`macos-15`，Apple Silicon + Xcode）完成。成功后在该次运行页面底部 **Artifacts** 下载 `ios-unsigned-ipa-<运行编号>.zip`，解压得到 `ZhajiGongzhu-ios-unsigned.ipa`。
+4. 等待 macOS 运行器（`macos-15-intel`，x64 + Xcode，同样可编译 iPhone 的 arm64 真机包；比 arm64 runner 更容易排到队）完成。成功后在该次运行页面底部 **Artifacts** 下载 `ios-unsigned-ipa-<运行编号>.zip`，解压得到 `ZhajiGongzhu-ios-unsigned.ipa`。
 5. 这个 IPA 是 **arm64 真机未签名包**，不能直接点开安装。把 IPA 放到 Windows，用 **Sideloadly / AltStore** 等工具登录自己的 Apple ID 重签后侧载到 iPhone；免费 Apple ID 通常约 7 天过期，需重新签名安装。建议先看运行日志 Summary 里的 SHA-256。
 6. 若编译失败，下载同一次运行的 `xcodebuild-log-<运行编号>` Artifact，把其中报错发回即可继续定位。第一次云端构建可能需要按 Xcode 实际报错微调少量工程设置。
 
