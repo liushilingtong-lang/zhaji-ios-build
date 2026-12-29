@@ -1,0 +1,13 @@
+{
+  "appId": "com.zhajigongzhu.app",
+  "appName": "炸鸡拱猪",
+  "webDir": "www",
+  "server": {
+    "url": "http://47.93.144.127:3000",
+    "cleartext": true
+  },
+  "ios": {
+    "contentInset": "never",
+    "allowsLinkPreview": false
+  }
+}
