@@ -1,0 +1,95 @@
+name: Build unsigned iOS IPA
+
+# 手动触发：GitHub 仓库页面 → Actions → Build unsigned iOS IPA → Run workflow。
+# 产出是「未签名 IPA」，仅供 Windows 上 Sideloadly / AltStore 等工具用个人 Apple ID 重签后侧载。
+# 免费 Apple ID 的签名通常约 7 天过期；要稳定分发给多台 iPhone，请改用付费 Apple Developer 的 TestFlight/Ad Hoc。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-unsigned-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-unsigned-ipa:
+    name: Build unsigned arm64 IPA (macOS + Xcode)
+    # GitHub-hosted macOS runner：Apple Silicon（arm64）机器，带 Xcode；无需自己的 Mac。
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Show Xcode and shared scheme
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild -list -project apps/ios/ios/App/App.xcodeproj
+
+      - name: Build unsigned Release archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG="$RUNNER_TEMP/xcodebuild.log"
+          xcodebuild \
+            -project apps/ios/ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/ZhajiGongzhu.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            archive 2>&1 | tee "$LOG"
+          test -d "$RUNNER_TEMP/ZhajiGongzhu.xcarchive/Products/Applications/App.app"
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/ZhajiGongzhu.xcarchive/Products/Applications/App.app"
+          OUT="$GITHUB_WORKSPACE/artifacts"
+          rm -rf "$RUNNER_TEMP/ipa-payload" "$OUT"
+          mkdir -p "$RUNNER_TEMP/ipa-payload/Payload" "$OUT"
+          cp -R "$APP" "$RUNNER_TEMP/ipa-payload/Payload/App.app"
+          cd "$RUNNER_TEMP/ipa-payload"
+          zip -qry "$OUT/ZhajiGongzhu-ios-unsigned.ipa" Payload
+          shasum -a 256 "$OUT/ZhajiGongzhu-ios-unsigned.ipa" | tee "$OUT/SHA256SUMS.txt"
+          ls -lh "$OUT/ZhajiGongzhu-ios-unsigned.ipa"
+          {
+            echo '## iOS unsigned IPA'
+            echo ''
+            echo '- 文件：`ZhajiGongzhu-ios-unsigned.ipa`'
+            echo '- 这是**未签名**真机 IPA，iPhone 不能直接安装。'
+            echo '- 需要在 Windows 用 Sideloadly / AltStore 等工具，以你自己的 Apple ID 重签后侧载。'
+            echo '- 免费 Apple ID 一般约 7 天过期，到期重新签名安装。'
+            echo '- 包内是远程 WebView 壳，服务器地址仍是 `http://47.93.144.127:3000`；网页内容更新只需更新服务器。'
+            echo ''
+            echo '```text'
+            cat "$OUT/SHA256SUMS.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-unsigned-ipa-${{ github.run_number }}
+          path: |
+            artifacts/ZhajiGongzhu-ios-unsigned.ipa
+            artifacts/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Xcode build log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: xcodebuild-log-${{ github.run_number }}
+          path: ${{ runner.temp }}/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 14

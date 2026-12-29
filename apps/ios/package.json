@@ -1,0 +1,15 @@
+{
+  "name": "zhaji-gongzhu-ios",
+  "version": "1.0.0",
+  "private": true,
+  "description": "炸鸡拱猪 iOS WKWebView 安装壳源码（需 macOS + Xcode 签名构建）",
+  "scripts": {
+    "sync": "cap sync ios",
+    "open:ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1"
+  }
+}
